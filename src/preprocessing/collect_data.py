@@ -70,17 +70,17 @@ def _read_noaa(url):
 
 def fetch_noaa_swpc():
     print("Downloading live NOAA SWPC feeds...")
-    mag = _read_noaa("https://services.swpc.noaa.gov/products/solar-wind/mag-7-day.json")
-    pls = _read_noaa("https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json")
+    mag = _read_noaa("https://services.swpc.noaa.gov/json/ace/mag/ace_mag_1h.json")
+    pls = _read_noaa("https://services.swpc.noaa.gov/json/ace/swepam/ace_swepam_1h.json")
     kp = _read_noaa("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
 
     mag = mag.rename(columns={
         "time_tag": "timestamp", "bt": "bt_nt",
-        "bx_gsm": "bx_gsm_nt", "by_gsm": "by_gsm_nt", "bz_gsm": "bz_gsm_nt"
+        "gsm_bx": "bx_gsm_nt", "gsm_by": "by_gsm_nt", "gsm_bz": "bz_gsm_nt"
     })[["timestamp", "bt_nt", "bx_gsm_nt", "by_gsm_nt", "bz_gsm_nt"]]
 
     pls = pls.rename(columns={
-        "time_tag": "timestamp", "density": "proton_density_cm3",
+        "time_tag": "timestamp", "dens": "proton_density_cm3",
         "speed": "solar_wind_speed_kms", "temperature": "proton_temp_k"
     })[["timestamp", "proton_density_cm3", "solar_wind_speed_kms", "proton_temp_k"]]
 
@@ -92,14 +92,12 @@ def fetch_noaa_swpc():
         for c in d.columns[1:]:
             d[c] = pd.to_numeric(d[c], errors="coerce")
 
-    # Resample 1-min solar wind & 3-hr Kp onto a shared 1-hour UTC grid
     noaa = (
         mag.set_index("timestamp").resample("1h").mean()
-        .join(pls.set_index("timestamp").resample("1h").mean(), how="outer")
-        .join(kp.set_index("timestamp").resample("1h").ffill(), how="outer")
+        .join(pls.set_index("timestamp").resample("1h").mean(), how="inner")
+        .join(kp.set_index("timestamp").resample("1h").ffill(), how="left")
         .reset_index()
     )
-    # Match NASA's Kp*10 raw scale temporarily so Script 2 cleans units in one place
     noaa["kp_index"] = noaa["kp_index"] * 10.0
     noaa["source"] = "NOAA_SWPC_LIVE"
     return noaa
