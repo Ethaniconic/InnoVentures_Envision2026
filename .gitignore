@@ -1,3 +1,6 @@
-*/data/processed/geomagnetic_combined_raw.csv
-*/data/processed/raw_nasa_omni2.csv
-*/data/processed/raw_noaa_swpc.csv
+data/processed/geomagnetic_combined_raw.csv
+data/processed/raw_nasa_omni2.csv
+data/processed/raw_noaa_swpc.csv
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
